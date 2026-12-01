@@ -1,40 +1,65 @@
-/* Home page: dark navy background with the repeated wordmark as faint texture. */
+/* Home page: a movie-poster layout. Title and nav at the top, panels below. */
+
+/* Fjalla One, self-hosted (Latin subset). SIL Open Font License: fonts/OFL.txt */
+@font-face {
+  font-family: "Fjalla One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/fjalla-one-latin.woff2") format("woff2");
+}
 
 :root {
-  --frame-gap: 30px;    /* window edge to outer edge of the orange frame */
+  --navy: #0a0e1a;
+  --orange: #dd410a;
+  --blue: #1b4a7a;   /* placeholder panel colour */
+  --text: #e8e8ee;
+
+  --poster-ratio: 2 / 3; /* width / height, like a one-sheet movie poster */
+  --poster-w: min(100vw, 100dvh * var(--poster-ratio));
+  --poster-side: 0.115;  /* side margin as a share of poster width, 11.5% (measured from the reference) */
+
+  --frame-gap: 30px;    /* poster edge to outer edge of the orange frame */
   --frame-stroke: 2px;  /* frame line thickness */
   --frame-padding: 1rem; /* inner edge of the frame to content */
+  --frame-inner: calc(var(--frame-gap) + var(--frame-stroke)); /* poster edge to inner edge of the frame */
+
+  --panel-gap: 1rem;    /* space between panels */
+  --footer-height: 5rem; /* space at the bottom of the poster, holding the tagline */
 }
 
 body {
   margin: 0;
-  /* Keep content inside the frame. */
-  padding: calc(var(--frame-gap) + var(--frame-stroke) + var(--frame-padding));
+  background-color: var(--navy);
+  color: var(--text);
+}
+
+/* The poster: full window height, centred, 2:3 wide. On screens narrower than
+   that (phones), it takes the full width, so there are no gutters. */
+.poster {
+  position: relative;
   box-sizing: border-box;
-  min-height: 100vh;
-  background-color: #0a0e1a;
-  color: #e8e8ee;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: min(100%, 100vh * var(--poster-ratio));
+  width: min(100%, 100dvh * var(--poster-ratio));
+  margin-inline: auto;
+  /* Keep content inside the frame. The sides get a wider margin, scaled to the
+     poster width, but never less than the top/bottom padding. */
+  padding: calc(var(--frame-inner) + var(--frame-padding));
+  padding-inline: max(
+    var(--frame-inner) + var(--frame-padding),
+    var(--poster-w) * var(--poster-side)
+  );
 }
 
-/* Fixed layer so the wordmark can be faded without fading the page content. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: url("../assets/images/darianova-tile.svg");
-  background-repeat: repeat;
-  /* 285px wordmark + the DARIA/NOVA word gap (~7.6px). Both gaps are built into the tile SVG. */
-  background-size: 292.63px auto;
-  opacity: 0.2;
-}
-
-/* Orange frame 30px in from the window edges; resizes with the window.
+/* Orange frame 30px in from the poster edges; resizes with the poster.
    The stroke is centred on the rect's edge, so the inset adds half the stroke width
-   to keep the outer edge of the line exactly 30px from the window. */
+   to keep the outer edge of the line exactly 30px from the poster edge. */
 .frame {
-  position: fixed;
+  position: absolute;
   inset: calc(var(--frame-gap) + var(--frame-stroke) / 2);
   width: calc(100% - 2 * (var(--frame-gap) + var(--frame-stroke) / 2));
   height: calc(100% - 2 * (var(--frame-gap) + var(--frame-stroke) / 2));
@@ -44,19 +69,101 @@ body::before {
 
 .frame rect {
   fill: none;
-  stroke: #dd410a;
+  stroke: var(--orange);
   stroke-width: var(--frame-stroke);
 }
 
-nav ul {
+/* Header: title, a thin rule, then the nav links. */
+.poster-header {
+  margin-bottom: var(--panel-gap);
+}
+
+.title {
+  margin: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--text);
+  font-family: "Fjalla One", "Arial Narrow", sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--poster-w) * 0.14); /* scales with the poster */
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.poster-nav ul {
   display: flex;
   flex-wrap: wrap;
   gap: 1.5rem;
-  margin: 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-a {
+.poster-nav a {
   color: inherit;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Placeholder panels filling the rest of the poster, one per page. */
+.panels {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--panel-gap);
+}
+
+.panel {
+  border-radius: 4px;
+  background-color: var(--blue);
+  transition: background-color 0.15s ease;
+}
+
+.panel:hover,
+.panel:focus-visible,
+/* Hovering or focusing a nav link highlights its panel too. */
+.poster:has(.poster-nav a[href="about/"]:is(:hover, :focus-visible)) .panel[href="about/"],
+.poster:has(.poster-nav a[href="resume/"]:is(:hover, :focus-visible)) .panel[href="resume/"],
+.poster:has(.poster-nav a[href="projects/"]:is(:hover, :focus-visible)) .panel[href="projects/"] {
+  background-color: var(--orange);
+}
+
+.panel:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Bottom space with the tagline, like the small line of text above the panels in a movie poster. */
+.poster-footer {
+  display: flex;
+  align-items: center;
+  height: var(--footer-height);
+}
+
+.tagline {
+  margin: 0;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+}
+
+/* Copyright line in the strip between the frame and the bottom edge of the poster. */
+.copyright {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--frame-gap);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.copyright small {
+  font-size: inherit;
 }
